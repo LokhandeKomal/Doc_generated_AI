@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Doc Agent Project
 
 Simple web app that can:
@@ -41,3 +42,7 @@ Open `frontend/index.html` in your browser (double-click is fine).
 - If you don’t want to use any API key, set `USE_FAKE_AI=true` in `.env` to run in demo mode.
 - If port `5000` is already in use, change `PORT` in `.env`.
 
+=======
+# Doc_generated_AI
+AI PROJECT
+>>>>>>> 0b5ffd89e72397a843412ca561db8763f150840d
