@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Automated Documentation Generator & Updater</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --panel: #111a2e;
+        --text: #e8eefc;
+        --muted: #9fb0d0;
+        --accent: #6ea8fe;
+        --border: rgba(255, 255, 255, 0.12);
+        --error: #ff6b6b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        background: radial-gradient(1200px 800px at 20% 0%, #142447 0%, var(--bg) 55%);
+        color: var(--text);
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 28px 18px 48px;
+      }
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        letter-spacing: 0.2px;
+      }
+      header p {
+        margin: 0 0 18px;
+        color: var(--muted);
+      }
+      .card {
+        background: rgba(17, 26, 46, 0.75);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(8px);
+        border-radius: 14px;
+        padding: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+      input[type="text"], input[type="file"] {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        outline: none;
+      }
+      input[type="file"] { padding: 8px 12px; }
+      .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+      @media (min-width: 820px) {
+        .row { grid-template-columns: 1fr 1fr; align-items: end; }
+      }
+      .actions { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+      button {
+        background: linear-gradient(135deg, #4c8dff, #7a5cff);
+        color: white;
+        border: none;
+        padding: 10px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button[disabled] { opacity: 0.6; cursor: not-allowed; }
+      .hint { color: var(--muted); font-size: 13px; }
+      .out {
+        margin-top: 14px;
+        border-top: 1px solid var(--border);
+        padding-top: 14px;
+      }
+      pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+        margin: 0;
+        background: rgba(0,0,0,0.25);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        min-height: 160px;
+        line-height: 1.45;
+      }
+      .error { color: var(--error); }
+      .meta { margin-top: 10px; color: var(--muted); font-size: 12px; }
+      code { color: #cfe0ff; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Automated Documentation Generator & Updater</h1>
+        <p>Paste a GitHub repo URL, a YouTube URL, or upload a <code>.py</code>, <code>.java</code>, or <code>.pdf</code> file.</p>
+      </header>
+
+      <div class="card">
+        <div class="grid">
+          <div class="row">
+            <div>
+              <label for="repoUrl">GitHub Repository URL</label>
+              <input id="repoUrl" type="text" placeholder="https://github.com/owner/repo" />
+            </div>
+            <div>
+              <label for="youtubeUrl">YouTube Video URL</label>
+              <input id="youtubeUrl" type="text" placeholder="https://www.youtube.com/watch?v=..." />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="fileInput">Upload File (.py / .java / .pdf)</label>
+              <input id="fileInput" type="file" />
+            </div>
+            <div>
+              <label for="mode">Output length</label>
+              <select id="mode" style="width:100%; background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;">
+                <option value="detailed" selected>Detailed (with Summary at end)</option>
+                <option value="short">Short (with Summary at end)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="outputLanguage">Output language</label>
+              <select id="outputLanguage" style="width:100%; background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;">
+                <option value="auto" selected>Auto (same as input)</option>
+                <option value="english">English</option>
+                <option value="hindi">Hindi</option>
+                <option value="marathi">Marathi</option>
+              </select>
+            </div>
+            <div class="hint" style="display:flex; align-items:end; padding-bottom:6px;">
+              Tip: For YouTube, Auto uses the transcript language if available.
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="generateBtn">Generate</button>
+            <span id="status" class="hint"></span>
+          </div>
+
+          <div class="out">
+            <pre id="output">Output will appear here…</pre>
+            <div class="meta">
+              Backend endpoint: <code>http://127.0.0.1:5000/generate</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const repoUrlEl = document.getElementById("repoUrl");
+      const youtubeUrlEl = document.getElementById("youtubeUrl");
+      const fileEl = document.getElementById("fileInput");
+      const modeEl = document.getElementById("mode");
+      const outputLanguageEl = document.getElementById("outputLanguage");
+      const btn = document.getElementById("generateBtn");
+      const out = document.getElementById("output");
+      const statusEl = document.getElementById("status");
+
+      function setBusy(isBusy, msg) {
+        btn.disabled = isBusy;
+        statusEl.textContent = msg || "";
+      }
+
+      function formatOutput(text) {
+        // The backend returns structured markdown-like text. Keep it readable in <pre>.
+        return (text || "").trim() || "(empty response)";
+      }
+
+      btn.addEventListener("click", async () => {
+        out.classList.remove("error");
+        out.textContent = "Working…";
+        setBusy(true, "Sending request…");
+
+        try {
+          const fd = new FormData();
+          const repoUrl = repoUrlEl.value.trim();
+          const youtubeUrl = youtubeUrlEl.value.trim();
+          const mode = (modeEl && modeEl.value) ? modeEl.value : "detailed";
+          const outputLanguage = (outputLanguageEl && outputLanguageEl.value) ? outputLanguageEl.value : "auto";
+          if (repoUrl) fd.append("repo_url", repoUrl);
+          if (youtubeUrl) fd.append("youtube_url", youtubeUrl);
+          fd.append("mode", mode);
+          fd.append("output_language", outputLanguage);
+          if (fileEl.files && fileEl.files[0]) fd.append("file", fileEl.files[0]);
+
+          const resp = await fetch("http://127.0.0.1:5000/generate", {
+            method: "POST",
+            body: fd,
+          });
+
+          const data = await resp.json().catch(() => null);
+          if (!resp.ok) {
+            const msg = data && data.error ? data.error : `Request failed: ${resp.status}`;
+            out.classList.add("error");
+            out.textContent = msg;
+            return;
+          }
+
+          out.textContent = formatOutput(data.result);
+        } catch (e) {
+          out.classList.add("error");
+          out.textContent = e && e.message ? e.message : String(e);
+        } finally {
+          setBusy(false, "");
+        }
+      });
+    </script>
+  </body>
+</html>
